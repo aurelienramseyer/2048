@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDisplayName(name) {
+      return name is string && name.size() >= 2 && name.size() <= 20 && name.matches('^[^<>\\r\\n\\t]+$');
+    }
+
+    function isValidScoreValue(val) {
+      return val is int && val >= 0 && val <= 5000000;
+    }
+
+    function isValidPlayerCreate(data) {
+      return data.keys().hasAll([
+        'displayName',
+        'nameLower',
+        'bestScore3',
+        'bestScore4',
+        'bestScore5',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'displayName',
+        'nameLower',
+        'bestScore3',
+        'bestScore4',
+        'bestScore5',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidDisplayName(data.displayName)
+      && isValidDisplayName(data.nameLower)
+      && data.nameLower == data.displayName.lower()
+      && isValidScoreValue(data.bestScore3)
+      && isValidScoreValue(data.bestScore4)
+      && isValidScoreValue(data.bestScore5)
+      && data.gamesPlayed is int
+      && data.gamesPlayed >= 0
+      && data.gamesPlayed <= 1
+      && data.createdAt == request.time
+      && data.updatedAt == request.time;
+    }
+
+    function isValidPlayerUpdate(data, prev) {
+      return data.keys().hasAll([
+        'displayName',
+        'nameLower',
+        'bestScore3',
+        'bestScore4',
+        'bestScore5',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'displayName',
+        'nameLower',
+        'bestScore3',
+        'bestScore4',
+        'bestScore5',
+        'gamesPlayed',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.diff(prev).affectedKeys().hasOnly([
+        'bestScore3',
+        'bestScore4',
+        'bestScore5',
+        'gamesPlayed',
+        'updatedAt'
+      ])
+      && data.displayName == prev.displayName
+      && data.nameLower == prev.nameLower
+      && data.createdAt == prev.createdAt
+      && isValidScoreValue(data.bestScore3)
+      && isValidScoreValue(data.bestScore4)
+      && isValidScoreValue(data.bestScore5)
+      && data.bestScore3 >= prev.bestScore3
+      && data.bestScore4 >= prev.bestScore4
+      && data.bestScore5 >= prev.bestScore5
+      && data.gamesPlayed is int
+      && data.gamesPlayed >= prev.gamesPlayed
+      && data.gamesPlayed <= prev.gamesPlayed + 1
+      && data.updatedAt == request.time;
+    }
+
+    function isValidHighScoreCreate(data) {
+      return data.keys().hasAll([
+        'playerId',
+        'playerName',
+        'gridSize',
+        'score',
+        'maxTile',
+        'moves',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'playerId',
+        'playerName',
+        'gridSize',
+        'score',
+        'maxTile',
+        'moves',
+        'createdAt'
+      ])
+      && isValidId(data.playerId)
+      && isValidDisplayName(data.playerName)
+      && data.gridSize is int
+      && (data.gridSize == 3 || data.gridSize == 4 || data.gridSize == 5)
+      && data.score is int
+      && data.score > 0
+      && data.score <= 5000000
+      && data.maxTile is int
+      && data.maxTile >= 2
+      && data.maxTile <= 131072
+      && data.moves is int
+      && data.moves >= 1
+      && data.moves <= 100000
+      && data.createdAt == request.time
+      && exists(/databases/$(database)/documents/players/$(data.playerId))
+      && get(/databases/$(database)/documents/players/$(data.playerId)).data.displayName == data.playerName;
+    }
+
+    match /test/connection {
+      allow get: if request.time != null;
+    }
+
+    match /players/{playerId} {
+      allow get: if isValidId(playerId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+      allow create: if isValidId(playerId) && isValidPlayerCreate(incoming());
+      allow update: if isValidId(playerId) && isValidPlayerUpdate(incoming(), existing());
+      allow delete: if false;
+    }
+
+    match /highscores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      allow list: if request.query.limit != null && request.query.limit <= 100;
+      allow create: if isValidId(scoreId) && isValidHighScoreCreate(incoming());
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

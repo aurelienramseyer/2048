@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "Player": {
+      "title": "Player",
+      "description": "Pseudonym-only player profile for 2048 high score tracking and player lookup.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "Public pseudonym chosen by the player (never a real name).",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "nameLower": {
+          "type": "string",
+          "description": "Normalized lowercase pseudonym for case-insensitive search and uniqueness.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "bestScore3": {
+          "type": "integer",
+          "description": "Highest score achieved on 3x3 grid."
+        },
+        "bestScore4": {
+          "type": "integer",
+          "description": "Highest score achieved on 4x4 grid."
+        },
+        "bestScore5": {
+          "type": "integer",
+          "description": "Highest score achieved on 5x5 grid."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total completed or recorded games."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-activity timestamp."
+        }
+      },
+      "required": [
+        "displayName",
+        "nameLower",
+        "bestScore3",
+        "bestScore4",
+        "bestScore5",
+        "gamesPlayed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HighScore": {
+      "title": "HighScore",
+      "description": "Immutable high score record submitted at the end of a game or on milestone.",
+      "type": "object",
+      "properties": {
+        "playerId": {
+          "type": "string",
+          "description": "Deterministic ID of the Player document.",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Pseudonym matching the Player's displayName.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "gridSize": {
+          "type": "integer",
+          "description": "Board dimension (3, 4, or 5)."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final or recorded score."
+        },
+        "maxTile": {
+          "type": "integer",
+          "description": "Highest tile reached in the game."
+        },
+        "moves": {
+          "type": "integer",
+          "description": "Total number of moves played."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of score submission."
+        }
+      },
+      "required": [
+        "playerId",
+        "playerName",
+        "gridSize",
+        "score",
+        "maxTile",
+        "moves",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/Player"
+      },
+      "description": "Pseudonym player profiles indexed by deterministic slug-hash IDs."
+    },
+    "/highscores/{scoreId}": {
+      "schema": {
+        "$ref": "#/entities/HighScore"
+      },
+      "description": "Leaderboard entries per grid size."
+    }
+  }
+}

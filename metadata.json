@@ -1,0 +1,6 @@
+{
+  "name": "2048",
+  "description": "Jeu de puzzle 2048 au design moderne avec animations fluides, mode sombre et annulation de coups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
